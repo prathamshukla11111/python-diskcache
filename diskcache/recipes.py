@@ -43,26 +43,15 @@ class Averager:
 
     def add(self, value):
         """Add `value` to average."""
-        with self._cache.transact(retry=True):
-            total, count = self._cache.get(self._key, default=(0.0, 0))
-            total += value
-            count += 1
-            self._cache.set(
-                self._key,
-                (total, count),
-                expire=self._expire,
-                tag=self._tag,
-            )
+        pass
 
     def get(self):
         """Get current average or return `None` if count equals zero."""
-        total, count = self._cache.get(self._key, default=(0.0, 0), retry=True)
-        return None if count == 0 else total / count
+        pass
 
     def pop(self):
         """Return current average and delete key."""
-        total, count = self._cache.pop(self._key, default=(0.0, 0), retry=True)
-        return None if count == 0 else total / count
+        pass
 
 
 class Lock:
@@ -89,25 +78,15 @@ class Lock:
 
     def acquire(self):
         """Acquire lock using spin-lock algorithm."""
-        while True:
-            added = self._cache.add(
-                self._key,
-                None,
-                expire=self._expire,
-                tag=self._tag,
-                retry=True,
-            )
-            if added:
-                break
-            time.sleep(0.001)
+        pass
 
     def release(self):
         """Release lock by deleting key."""
-        self._cache.delete(self._key, retry=True)
+        pass
 
     def locked(self):
         """Return true if the lock is acquired."""
-        return self._key in self._cache
+        pass
 
     def __enter__(self):
         self.acquire()
@@ -146,39 +125,11 @@ class RLock:
 
     def acquire(self):
         """Acquire lock by incrementing count using spin-lock algorithm."""
-        pid = os.getpid()
-        tid = threading.get_ident()
-        pid_tid = '{}-{}'.format(pid, tid)
-
-        while True:
-            with self._cache.transact(retry=True):
-                value, count = self._cache.get(self._key, default=(None, 0))
-                if pid_tid == value or count == 0:
-                    self._cache.set(
-                        self._key,
-                        (pid_tid, count + 1),
-                        expire=self._expire,
-                        tag=self._tag,
-                    )
-                    return
-            time.sleep(0.001)
+        pass
 
     def release(self):
         """Release lock by decrementing count."""
-        pid = os.getpid()
-        tid = threading.get_ident()
-        pid_tid = '{}-{}'.format(pid, tid)
-
-        with self._cache.transact(retry=True):
-            value, count = self._cache.get(self._key, default=(None, 0))
-            is_owned = pid_tid == value and count > 0
-            assert is_owned, 'cannot release un-acquired lock'
-            self._cache.set(
-                self._key,
-                (value, count - 1),
-                expire=self._expire,
-                tag=self._tag,
-            )
+        pass
 
     def __enter__(self):
         self.acquire()
@@ -218,31 +169,11 @@ class BoundedSemaphore:
 
     def acquire(self):
         """Acquire semaphore by decrementing value using spin-lock algorithm."""
-        while True:
-            with self._cache.transact(retry=True):
-                value = self._cache.get(self._key, default=self._value)
-                if value > 0:
-                    self._cache.set(
-                        self._key,
-                        value - 1,
-                        expire=self._expire,
-                        tag=self._tag,
-                    )
-                    return
-            time.sleep(0.001)
+        pass
 
     def release(self):
         """Release semaphore by incrementing value."""
-        with self._cache.transact(retry=True):
-            value = self._cache.get(self._key, default=self._value)
-            assert self._value > value, 'cannot release un-acquired semaphore'
-            value += 1
-            self._cache.set(
-                self._key,
-                value,
-                expire=self._expire,
-                tag=self._tag,
-            )
+        pass
 
     def __enter__(self):
         self.acquire()
@@ -280,39 +211,7 @@ def throttle(
     True
 
     """
-
-    def decorator(func):
-        rate = count / float(seconds)
-        key = full_name(func) if name is None else name
-        now = time_func()
-        cache.set(key, (now, count), expire=expire, tag=tag, retry=True)
-
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            while True:
-                with cache.transact(retry=True):
-                    last, tally = cache.get(key)
-                    now = time_func()
-                    tally += (now - last) * rate
-                    delay = 0
-
-                    if tally > count:
-                        cache.set(key, (now, count - 1), expire)
-                    elif tally >= 1:
-                        cache.set(key, (now, tally - 1), expire)
-                    else:
-                        delay = (1 - tally) / rate
-
-                if delay:
-                    sleep_func(delay)
-                else:
-                    break
-
-            return func(*args, **kwargs)
-
-        return wrapper
-
-    return decorator
+    pass
 
 
 def barrier(cache, lock_factory, name=None, expire=None, tag=None):
@@ -340,19 +239,7 @@ def barrier(cache, lock_factory, name=None, expire=None, tag=None):
     >>> pool.terminate()
 
     """
-
-    def decorator(func):
-        key = full_name(func) if name is None else name
-        lock = lock_factory(cache, key, expire=expire, tag=tag)
-
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            with lock:
-                return func(*args, **kwargs)
-
-        return wrapper
-
-    return decorator
+    pass
 
 
 def memoize_stampede(
@@ -414,75 +301,4 @@ def memoize_stampede(
     :return: callable decorator
 
     """
-    # Caution: Nearly identical code exists in Cache.memoize
-    def decorator(func):
-        """Decorator created by memoize call for callable."""
-        base = (full_name(func),) if name is None else (name,)
-
-        def timer(*args, **kwargs):
-            """Time execution of `func` and return result and time delta."""
-            start = time.time()
-            result = func(*args, **kwargs)
-            delta = time.time() - start
-            return result, delta
-
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            """Wrapper for callable to cache arguments and return values."""
-            key = wrapper.__cache_key__(*args, **kwargs)
-            pair, expire_time = cache.get(
-                key,
-                default=ENOVAL,
-                expire_time=True,
-                retry=True,
-            )
-
-            if pair is not ENOVAL:
-                result, delta = pair
-                now = time.time()
-                ttl = expire_time - now
-
-                if (-delta * beta * math.log(random.random())) < ttl:
-                    return result  # Cache hit.
-
-                # Check whether a thread has started for early recomputation.
-
-                thread_key = key + (ENOVAL,)
-                thread_added = cache.add(
-                    thread_key,
-                    None,
-                    expire=delta,
-                    retry=True,
-                )
-
-                if thread_added:
-                    # Start thread for early recomputation.
-                    def recompute():
-                        with cache:
-                            pair = timer(*args, **kwargs)
-                            cache.set(
-                                key,
-                                pair,
-                                expire=expire,
-                                tag=tag,
-                                retry=True,
-                            )
-
-                    thread = threading.Thread(target=recompute)
-                    thread.daemon = True
-                    thread.start()
-
-                return result
-
-            pair = timer(*args, **kwargs)
-            cache.set(key, pair, expire=expire, tag=tag, retry=True)
-            return pair[0]
-
-        def __cache_key__(*args, **kwargs):
-            """Make key for cache given function arguments."""
-            return args_to_key(base, args, kwargs, typed, ignore)
-
-        wrapper.__cache_key__ = __cache_key__
-        return wrapper
-
-    return decorator
+    pass

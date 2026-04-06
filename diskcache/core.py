@@ -22,7 +22,7 @@ import zlib
 
 def full_name(func):
     """Return full name of `func` by adding the module and function name."""
-    return func.__module__ + '.' + func.__qualname__
+    pass
 
 
 class Constant(tuple):
@@ -122,19 +122,7 @@ class Disk:
         :return: hash value
 
         """
-        mask = 0xFFFFFFFF
-        disk_key, _ = self.put(key)
-        type_disk_key = type(disk_key)
-
-        if type_disk_key is sqlite3.Binary:
-            return zlib.adler32(disk_key) & mask
-        elif type_disk_key is str:
-            return zlib.adler32(disk_key.encode('utf-8')) & mask  # noqa
-        elif type_disk_key is int:
-            return disk_key % mask
-        else:
-            assert type_disk_key is float
-            return zlib.adler32(struct.pack('!d', disk_key)) & mask
+        pass
 
     def put(self, key):
         """Convert `key` to fields key and raw for Cache table.
@@ -143,24 +131,7 @@ class Disk:
         :return: (database key, raw boolean) pair
 
         """
-        # pylint: disable=unidiomatic-typecheck
-        type_key = type(key)
-
-        if type_key is bytes:
-            return sqlite3.Binary(key), True
-        elif (
-            (type_key is str)
-            or (
-                type_key is int
-                and -9223372036854775808 <= key <= 9223372036854775807
-            )
-            or (type_key is float)
-        ):
-            return key, True
-        else:
-            data = pickle.dumps(key, protocol=self.pickle_protocol)
-            result = pickletools.optimize(data)
-            return sqlite3.Binary(result), False
+        pass
 
     def get(self, key, raw):
         """Convert fields `key` and `raw` from Cache table to key.
@@ -170,11 +141,7 @@ class Disk:
         :return: corresponding Python key
 
         """
-        # pylint: disable=unidiomatic-typecheck
-        if raw:
-            return bytes(key) if type(key) is sqlite3.Binary else key
-        else:
-            return pickle.load(io.BytesIO(key))
+        pass
 
     def store(self, value, read, key=UNKNOWN):
         """Convert `value` to fields size, mode, filename, and value for Cache
@@ -186,70 +153,10 @@ class Disk:
         :return: (size, mode, filename, value) tuple for Cache table
 
         """
-        # pylint: disable=unidiomatic-typecheck
-        type_value = type(value)
-        min_file_size = self.min_file_size
-
-        if (
-            (type_value is str and len(value) < min_file_size)
-            or (
-                type_value is int
-                and -9223372036854775808 <= value <= 9223372036854775807
-            )
-            or (type_value is float)
-        ):
-            return 0, MODE_RAW, None, value
-        elif type_value is bytes:
-            if len(value) < min_file_size:
-                return 0, MODE_RAW, None, sqlite3.Binary(value)
-            else:
-                filename, full_path = self.filename(key, value)
-                self._write(full_path, io.BytesIO(value), 'xb')
-                return len(value), MODE_BINARY, filename, None
-        elif type_value is str:
-            filename, full_path = self.filename(key, value)
-            self._write(full_path, io.StringIO(value), 'x', 'UTF-8')
-            size = op.getsize(full_path)
-            return size, MODE_TEXT, filename, None
-        elif read:
-            reader = ft.partial(value.read, 2**22)
-            filename, full_path = self.filename(key, value)
-            iterator = iter(reader, b'')
-            size = self._write(full_path, iterator, 'xb')
-            return size, MODE_BINARY, filename, None
-        else:
-            result = pickle.dumps(value, protocol=self.pickle_protocol)
-
-            if len(result) < min_file_size:
-                return 0, MODE_PICKLE, None, sqlite3.Binary(result)
-            else:
-                filename, full_path = self.filename(key, value)
-                self._write(full_path, io.BytesIO(result), 'xb')
-                return len(result), MODE_PICKLE, filename, None
+        pass
 
     def _write(self, full_path, iterator, mode, encoding=None):
-        full_dir, _ = op.split(full_path)
-
-        for count in range(1, 11):
-            with cl.suppress(OSError):
-                os.makedirs(full_dir)
-
-            try:
-                # Another cache may have deleted the directory before
-                # the file could be opened.
-                writer = open(full_path, mode, encoding=encoding)
-            except OSError:
-                if count == 10:
-                    # Give up after 10 tries to open the file.
-                    raise
-                continue
-
-            with writer:
-                size = 0
-                for chunk in iterator:
-                    size += len(chunk)
-                    writer.write(chunk)
-                return size
+        pass
 
     def fetch(self, mode, filename, value, read):
         """Convert fields `mode`, `filename`, and `value` from Cache table to
@@ -263,25 +170,7 @@ class Disk:
         :raises: IOError if the value cannot be read
 
         """
-        # pylint: disable=unidiomatic-typecheck,consider-using-with
-        if mode == MODE_RAW:
-            return bytes(value) if type(value) is sqlite3.Binary else value
-        elif mode == MODE_BINARY:
-            if read:
-                return open(op.join(self._directory, filename), 'rb')
-            else:
-                with open(op.join(self._directory, filename), 'rb') as reader:
-                    return reader.read()
-        elif mode == MODE_TEXT:
-            full_path = op.join(self._directory, filename)
-            with open(full_path, 'r', encoding='UTF-8') as reader:
-                return reader.read()
-        elif mode == MODE_PICKLE:
-            if value is None:
-                with open(op.join(self._directory, filename), 'rb') as reader:
-                    return pickle.load(reader)
-            else:
-                return pickle.load(io.BytesIO(value))
+        pass
 
     def filename(self, key=UNKNOWN, value=UNKNOWN):
         """Return filename and full-path tuple for file storage.
@@ -301,13 +190,7 @@ class Disk:
         :param value: value for item (default UNKNOWN)
 
         """
-        # pylint: disable=unused-argument
-        hex_name = codecs.encode(os.urandom(16), 'hex').decode('utf-8')
-        sub_dir = op.join(hex_name[:2], hex_name[2:4])
-        name = hex_name[4:] + '.val'
-        filename = op.join(sub_dir, name)
-        full_path = op.join(self._directory, filename)
-        return filename, full_path
+        pass
 
     def remove(self, file_path):
         """Remove a file given by `file_path`.
@@ -318,17 +201,7 @@ class Disk:
         :param str file_path: relative path to file
 
         """
-        full_path = op.join(self._directory, file_path)
-        full_dir, _ = op.split(full_path)
-
-        # Suppress OSError that may occur if two caches attempt to delete the
-        # same file or directory at the same time.
-
-        with cl.suppress(OSError):
-            os.remove(full_path)
-
-        with cl.suppress(OSError):
-            os.removedirs(full_dir)
+        pass
 
 
 class JSONDisk(Disk):
@@ -351,25 +224,16 @@ class JSONDisk(Disk):
         super().__init__(directory, **kwargs)
 
     def put(self, key):
-        json_bytes = json.dumps(key).encode('utf-8')
-        data = zlib.compress(json_bytes, self.compress_level)
-        return super().put(data)
+        pass
 
     def get(self, key, raw):
-        data = super().get(key, raw)
-        return json.loads(zlib.decompress(data).decode('utf-8'))
+        pass
 
     def store(self, value, read, key=UNKNOWN):
-        if not read:
-            json_bytes = json.dumps(value).encode('utf-8')
-            value = zlib.compress(json_bytes, self.compress_level)
-        return super().store(value, read, key=key)
+        pass
 
     def fetch(self, mode, filename, value, read):
-        data = super().fetch(mode, filename, value, read)
-        if not read:
-            data = json.loads(zlib.decompress(data).decode('utf-8'))
-        return data
+        pass
 
 
 class Timeout(Exception):
@@ -395,23 +259,7 @@ def args_to_key(base, args, kwargs, typed, ignore):
     :return: cache key tuple
 
     """
-    args = tuple(arg for index, arg in enumerate(args) if index not in ignore)
-    key = base + args + (None,)
-
-    if kwargs:
-        kwargs = {key: val for key, val in kwargs.items() if key not in ignore}
-        sorted_items = sorted(kwargs.items())
-
-        for item in sorted_items:
-            key += item
-
-    if typed:
-        key += tuple(type(arg) for arg in args)
-
-        if kwargs:
-            key += tuple(type(value) for _, value in sorted_items)
-
-    return key
+    pass
 
 
 class Cache:
@@ -593,86 +441,32 @@ class Cache:
     @property
     def directory(self):
         """Cache directory."""
-        return self._directory
+        pass
 
     @property
     def timeout(self):
         """SQLite connection timeout value in seconds."""
-        return self._timeout
+        pass
 
     @property
     def disk(self):
         """Disk used for serialization."""
-        return self._disk
+        pass
 
     @property
     def _con(self):
         # Check process ID to support process forking. If the process
         # ID changes, close the connection and update the process ID.
 
-        local_pid = getattr(self._local, 'pid', None)
-        pid = os.getpid()
-
-        if local_pid != pid:
-            self.close()
-            self._local.pid = pid
-
-        con = getattr(self._local, 'con', None)
-
-        if con is None:
-            con = self._local.con = sqlite3.connect(
-                op.join(self._directory, DBNAME),
-                timeout=self._timeout,
-                isolation_level=None,
-            )
-
-            # Some SQLite pragmas work on a per-connection basis so
-            # query the Settings table and reset the pragmas. The
-            # Settings table may not exist so catch and ignore the
-            # OperationalError that may occur.
-
-            try:
-                select = 'SELECT key, value FROM Settings'
-                settings = con.execute(select).fetchall()
-            except sqlite3.OperationalError:
-                pass
-            else:
-                for key, value in settings:
-                    if key.startswith('sqlite_'):
-                        self.reset(key, value, update=False)
-
-        return con
+        pass
 
     @property
     def _sql(self):
-        return self._con.execute
+        pass
 
     @property
     def _sql_retry(self):
-        sql = self._sql
-
-        # 2018-11-01 GrantJ - Some SQLite builds/versions handle
-        # the SQLITE_BUSY return value and connection parameter
-        # "timeout" differently. For a more reliable duration,
-        # manually retry the statement for 60 seconds. Only used
-        # by statements which modify the database and do not use
-        # a transaction (like those in ``__init__`` or ``reset``).
-        # See Issue #85 for and tests/issue_85.py for more details.
-
-        def _execute_with_retry(statement, *args, **kwargs):
-            start = time.time()
-            while True:
-                try:
-                    return sql(statement, *args, **kwargs)
-                except sqlite3.OperationalError as exc:
-                    if str(exc) != 'database is locked':
-                        raise
-                    diff = time.time() - start
-                    if diff > 60:
-                        raise
-                    time.sleep(0.001)
-
-        return _execute_with_retry
+        pass
 
     @cl.contextmanager
     def transact(self, retry=False):
@@ -702,49 +496,11 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        with self._transact(retry=retry):
-            yield
+        pass
 
     @cl.contextmanager
     def _transact(self, retry=False, filename=None):
-        sql = self._sql
-        filenames = []
-        _disk_remove = self._disk.remove
-        tid = threading.get_ident()
-        txn_id = self._txn_id
-
-        if tid == txn_id:
-            begin = False
-        else:
-            while True:
-                try:
-                    sql('BEGIN IMMEDIATE')
-                    begin = True
-                    self._txn_id = tid
-                    break
-                except sqlite3.OperationalError:
-                    if retry:
-                        continue
-                    if filename is not None:
-                        _disk_remove(filename)
-                    raise Timeout from None
-
-        try:
-            yield sql, filenames.append
-        except BaseException:
-            if begin:
-                assert self._txn_id == tid
-                self._txn_id = None
-                sql('ROLLBACK')
-            raise
-        else:
-            if begin:
-                assert self._txn_id == tid
-                self._txn_id = None
-                sql('COMMIT')
-            for name in filenames:
-                if name is not None:
-                    _disk_remove(name)
+        pass
 
     def set(self, key, value, expire=None, read=False, tag=None, retry=False):
         """Set `key` and `value` item in cache.
@@ -766,50 +522,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        now = time.time()
-        db_key, raw = self._disk.put(key)
-        expire_time = None if expire is None else now + expire
-        size, mode, filename, db_value = self._disk.store(value, read, key=key)
-        columns = (expire_time, tag, size, mode, filename, db_value)
-
-        # The order of SELECT, UPDATE, and INSERT is important below.
-        #
-        # Typical cache usage pattern is:
-        #
-        # value = cache.get(key)
-        # if value is None:
-        #     value = expensive_calculation()
-        #     cache.set(key, value)
-        #
-        # Cache.get does not evict expired keys to avoid writes during lookups.
-        # Commonly used/expired keys will therefore remain in the cache making
-        # an UPDATE the preferred path.
-        #
-        # The alternative is to assume the key is not present by first trying
-        # to INSERT and then handling the IntegrityError that occurs from
-        # violating the UNIQUE constraint. This optimistic approach was
-        # rejected based on the common cache usage pattern.
-        #
-        # INSERT OR REPLACE aka UPSERT is not used because the old filename may
-        # need cleanup.
-
-        with self._transact(retry, filename) as (sql, cleanup):
-            rows = sql(
-                'SELECT rowid, filename FROM Cache'
-                ' WHERE key = ? AND raw = ?',
-                (db_key, raw),
-            ).fetchall()
-
-            if rows:
-                ((rowid, old_filename),) = rows
-                cleanup(old_filename)
-                self._row_update(rowid, now, columns)
-            else:
-                self._row_insert(db_key, raw, now, columns)
-
-            self._cull(now, sql, cleanup)
-
-            return True
+        pass
 
     def __setitem__(self, key, value):
         """Set corresponding `value` for `key` in cache.
@@ -823,106 +536,13 @@ class Cache:
         self.set(key, value, retry=True)
 
     def _row_update(self, rowid, now, columns):
-        sql = self._sql
-        expire_time, tag, size, mode, filename, value = columns
-        sql(
-            'UPDATE Cache SET'
-            ' store_time = ?,'
-            ' expire_time = ?,'
-            ' access_time = ?,'
-            ' access_count = ?,'
-            ' tag = ?,'
-            ' size = ?,'
-            ' mode = ?,'
-            ' filename = ?,'
-            ' value = ?'
-            ' WHERE rowid = ?',
-            (
-                now,  # store_time
-                expire_time,
-                now,  # access_time
-                0,  # access_count
-                tag,
-                size,
-                mode,
-                filename,
-                value,
-                rowid,
-            ),
-        )
+        pass
 
     def _row_insert(self, key, raw, now, columns):
-        sql = self._sql
-        expire_time, tag, size, mode, filename, value = columns
-        sql(
-            'INSERT INTO Cache('
-            ' key, raw, store_time, expire_time, access_time,'
-            ' access_count, tag, size, mode, filename, value'
-            ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            (
-                key,
-                raw,
-                now,  # store_time
-                expire_time,
-                now,  # access_time
-                0,  # access_count
-                tag,
-                size,
-                mode,
-                filename,
-                value,
-            ),
-        )
+        pass
 
     def _cull(self, now, sql, cleanup, limit=None):
-        cull_limit = self.cull_limit if limit is None else limit
-
-        if cull_limit == 0:
-            return
-
-        # Evict expired keys.
-
-        select_expired_template = (
-            'SELECT %s FROM Cache'
-            ' WHERE expire_time IS NOT NULL AND expire_time < ?'
-            ' ORDER BY expire_time LIMIT ?'
-        )
-
-        select_expired = select_expired_template % 'filename'
-        rows = sql(select_expired, (now, cull_limit)).fetchall()
-
-        if rows:
-            delete_expired = 'DELETE FROM Cache WHERE rowid IN (%s)' % (
-                select_expired_template % 'rowid'
-            )
-            sql(delete_expired, (now, cull_limit))
-
-            for (filename,) in rows:
-                cleanup(filename)
-
-            cull_limit -= len(rows)
-
-            if cull_limit == 0:
-                return
-
-        # Evict keys by policy.
-
-        select_policy = EVICTION_POLICY[self.eviction_policy]['cull']
-
-        if select_policy is None or self.volume() < self.size_limit:
-            return
-
-        select_filename = select_policy.format(fields='filename', now=now)
-        rows = sql(select_filename, (cull_limit,)).fetchall()
-
-        if rows:
-            delete = 'DELETE FROM Cache WHERE rowid IN (%s)' % (
-                select_policy.format(fields='rowid', now=now)
-            )
-            sql(delete, (cull_limit,))
-
-            for (filename,) in rows:
-                cleanup(filename)
+        pass
 
     def touch(self, key, expire=None, retry=False):
         """Touch `key` in cache and update `expire` time.
@@ -938,28 +558,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        now = time.time()
-        db_key, raw = self._disk.put(key)
-        expire_time = None if expire is None else now + expire
-
-        with self._transact(retry) as (sql, _):
-            rows = sql(
-                'SELECT rowid, expire_time FROM Cache'
-                ' WHERE key = ? AND raw = ?',
-                (db_key, raw),
-            ).fetchall()
-
-            if rows:
-                ((rowid, old_expire_time),) = rows
-
-                if old_expire_time is None or old_expire_time > now:
-                    sql(
-                        'UPDATE Cache SET expire_time = ? WHERE rowid = ?',
-                        (expire_time, rowid),
-                    )
-                    return True
-
-        return False
+        pass
 
     def add(self, key, value, expire=None, read=False, tag=None, retry=False):
         """Add `key` and `value` item to cache.
@@ -986,34 +585,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        now = time.time()
-        db_key, raw = self._disk.put(key)
-        expire_time = None if expire is None else now + expire
-        size, mode, filename, db_value = self._disk.store(value, read, key=key)
-        columns = (expire_time, tag, size, mode, filename, db_value)
-
-        with self._transact(retry, filename) as (sql, cleanup):
-            rows = sql(
-                'SELECT rowid, filename, expire_time FROM Cache'
-                ' WHERE key = ? AND raw = ?',
-                (db_key, raw),
-            ).fetchall()
-
-            if rows:
-                ((rowid, old_filename, old_expire_time),) = rows
-
-                if old_expire_time is None or old_expire_time > now:
-                    cleanup(filename)
-                    return False
-
-                cleanup(old_filename)
-                self._row_update(rowid, now, columns)
-            else:
-                self._row_insert(db_key, raw, now, columns)
-
-            self._cull(now, sql, cleanup)
-
-            return True
+        pass
 
     def incr(self, key, delta=1, default=0, retry=False):
         """Increment value by delta for item with key.
@@ -1040,55 +612,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        now = time.time()
-        db_key, raw = self._disk.put(key)
-        select = (
-            'SELECT rowid, expire_time, filename, value FROM Cache'
-            ' WHERE key = ? AND raw = ?'
-        )
-
-        with self._transact(retry) as (sql, cleanup):
-            rows = sql(select, (db_key, raw)).fetchall()
-
-            if not rows:
-                if default is None:
-                    raise KeyError(key)
-
-                value = default + delta
-                columns = (None, None) + self._disk.store(
-                    value, False, key=key
-                )
-                self._row_insert(db_key, raw, now, columns)
-                self._cull(now, sql, cleanup)
-                return value
-
-            ((rowid, expire_time, filename, value),) = rows
-
-            if expire_time is not None and expire_time < now:
-                if default is None:
-                    raise KeyError(key)
-
-                value = default + delta
-                columns = (None, None) + self._disk.store(
-                    value, False, key=key
-                )
-                self._row_update(rowid, now, columns)
-                self._cull(now, sql, cleanup)
-                cleanup(filename)
-                return value
-
-            value += delta
-
-            columns = 'store_time = ?, value = ?'
-            update_column = EVICTION_POLICY[self.eviction_policy]['get']
-
-            if update_column is not None:
-                columns += ', ' + update_column.format(now=now)
-
-            update = 'UPDATE Cache SET %s WHERE rowid = ?' % columns
-            sql(update, (now, value, rowid))
-
-            return value
+        pass
 
     def decr(self, key, delta=1, default=0, retry=False):
         """Decrement value by delta for item with key.
@@ -1118,7 +642,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        return self.incr(key, -delta, default, retry)
+        pass
 
     def get(
         self,
@@ -1146,80 +670,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        db_key, raw = self._disk.put(key)
-        update_column = EVICTION_POLICY[self.eviction_policy]['get']
-        select = (
-            'SELECT rowid, expire_time, tag, mode, filename, value'
-            ' FROM Cache WHERE key = ? AND raw = ?'
-            ' AND (expire_time IS NULL OR expire_time > ?)'
-        )
-
-        if expire_time and tag:
-            default = (default, None, None)
-        elif expire_time or tag:
-            default = (default, None)
-
-        if not self.statistics and update_column is None:
-            # Fast path, no transaction necessary.
-
-            rows = self._sql(select, (db_key, raw, time.time())).fetchall()
-
-            if not rows:
-                return default
-
-            ((rowid, db_expire_time, db_tag, mode, filename, db_value),) = rows
-
-            try:
-                value = self._disk.fetch(mode, filename, db_value, read)
-            except IOError:
-                # Key was deleted before we could retrieve result.
-                return default
-
-        else:  # Slow path, transaction required.
-            cache_hit = (
-                'UPDATE Settings SET value = value + 1 WHERE key = "hits"'
-            )
-            cache_miss = (
-                'UPDATE Settings SET value = value + 1 WHERE key = "misses"'
-            )
-
-            with self._transact(retry) as (sql, _):
-                rows = sql(select, (db_key, raw, time.time())).fetchall()
-
-                if not rows:
-                    if self.statistics:
-                        sql(cache_miss)
-                    return default
-
-                (
-                    (rowid, db_expire_time, db_tag, mode, filename, db_value),
-                ) = rows  # noqa: E127
-
-                try:
-                    value = self._disk.fetch(mode, filename, db_value, read)
-                except IOError:
-                    # Key was deleted before we could retrieve result.
-                    if self.statistics:
-                        sql(cache_miss)
-                    return default
-
-                if self.statistics:
-                    sql(cache_hit)
-
-                now = time.time()
-                update = 'UPDATE Cache SET %s WHERE rowid = ?'
-
-                if update_column is not None:
-                    sql(update % update_column.format(now=now), (rowid,))
-
-        if expire_time and tag:
-            return (value, db_expire_time, db_tag)
-        elif expire_time:
-            return (value, db_expire_time)
-        elif tag:
-            return (value, db_tag)
-        else:
-            return value
+        pass
 
     def __getitem__(self, key):
         """Return corresponding value for `key` from cache.
@@ -1247,10 +698,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        handle = self.get(key, default=ENOVAL, read=True, retry=retry)
-        if handle is ENOVAL:
-            raise KeyError(key)
-        return handle
+        pass
 
     def __contains__(self, key):
         """Return `True` if `key` matching item is found in cache.
@@ -1293,45 +741,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        db_key, raw = self._disk.put(key)
-        select = (
-            'SELECT rowid, expire_time, tag, mode, filename, value'
-            ' FROM Cache WHERE key = ? AND raw = ?'
-            ' AND (expire_time IS NULL OR expire_time > ?)'
-        )
-
-        if expire_time and tag:
-            default = default, None, None
-        elif expire_time or tag:
-            default = default, None
-
-        with self._transact(retry) as (sql, _):
-            rows = sql(select, (db_key, raw, time.time())).fetchall()
-
-            if not rows:
-                return default
-
-            ((rowid, db_expire_time, db_tag, mode, filename, db_value),) = rows
-
-            sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
-
-        try:
-            value = self._disk.fetch(mode, filename, db_value, False)
-        except IOError:
-            # Key was deleted before we could retrieve result.
-            return default
-        finally:
-            if filename is not None:
-                self._disk.remove(filename)
-
-        if expire_time and tag:
-            return value, db_expire_time, db_tag
-        elif expire_time:
-            return value, db_expire_time
-        elif tag:
-            return value, db_tag
-        else:
-            return value
+        pass
 
     def __delitem__(self, key, retry=True):
         """Delete corresponding item for `key` from cache.
@@ -1378,11 +788,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        # pylint: disable=unnecessary-dunder-call
-        try:
-            return self.__delitem__(key, retry=retry)
-        except KeyError:
-            return False
+        pass
 
     def push(
         self,
@@ -1436,53 +842,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        if prefix is None:
-            min_key = 0
-            max_key = 999999999999999
-        else:
-            min_key = prefix + '-000000000000000'
-            max_key = prefix + '-999999999999999'
-
-        now = time.time()
-        raw = True
-        expire_time = None if expire is None else now + expire
-        size, mode, filename, db_value = self._disk.store(value, read)
-        columns = (expire_time, tag, size, mode, filename, db_value)
-        order = {'back': 'DESC', 'front': 'ASC'}
-        select = (
-            'SELECT key FROM Cache'
-            ' WHERE ? < key AND key < ? AND raw = ?'
-            ' ORDER BY key %s LIMIT 1'
-        ) % order[side]
-
-        with self._transact(retry, filename) as (sql, cleanup):
-            rows = sql(select, (min_key, max_key, raw)).fetchall()
-
-            if rows:
-                ((key,),) = rows
-
-                if prefix is not None:
-                    num = int(key[(key.rfind('-') + 1) :])
-                else:
-                    num = key
-
-                if side == 'back':
-                    num += 1
-                else:
-                    assert side == 'front'
-                    num -= 1
-            else:
-                num = 500000000000000
-
-            if prefix is not None:
-                db_key = '{0}-{1:015d}'.format(prefix, num)
-            else:
-                db_key = num
-
-            self._row_insert(db_key, raw, now, columns)
-            self._cull(now, sql, cleanup)
-
-            return db_key
+        pass
 
     def pull(
         self,
@@ -1545,63 +905,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        # Caution: Nearly identical code exists in Cache.peek
-        if prefix is None:
-            min_key = 0
-            max_key = 999999999999999
-        else:
-            min_key = prefix + '-000000000000000'
-            max_key = prefix + '-999999999999999'
-
-        order = {'front': 'ASC', 'back': 'DESC'}
-        select = (
-            'SELECT rowid, key, expire_time, tag, mode, filename, value'
-            ' FROM Cache WHERE ? < key AND key < ? AND raw = 1'
-            ' ORDER BY key %s LIMIT 1'
-        ) % order[side]
-
-        if expire_time and tag:
-            default = default, None, None
-        elif expire_time or tag:
-            default = default, None
-
-        while True:
-            while True:
-                with self._transact(retry) as (sql, cleanup):
-                    rows = sql(select, (min_key, max_key)).fetchall()
-
-                    if not rows:
-                        return default
-
-                    (
-                        (rowid, key, db_expire, db_tag, mode, name, db_value),
-                    ) = rows
-
-                    sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
-
-                    if db_expire is not None and db_expire < time.time():
-                        cleanup(name)
-                    else:
-                        break
-
-            try:
-                value = self._disk.fetch(mode, name, db_value, False)
-            except IOError:
-                # Key was deleted before we could retrieve result.
-                continue
-            finally:
-                if name is not None:
-                    self._disk.remove(name)
-            break
-
-        if expire_time and tag:
-            return (key, value), db_expire, db_tag
-        elif expire_time:
-            return (key, value), db_expire
-        elif tag:
-            return (key, value), db_tag
-        else:
-            return key, value
+        pass
 
     def peek(
         self,
@@ -1660,59 +964,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        # Caution: Nearly identical code exists in Cache.pull
-        if prefix is None:
-            min_key = 0
-            max_key = 999999999999999
-        else:
-            min_key = prefix + '-000000000000000'
-            max_key = prefix + '-999999999999999'
-
-        order = {'front': 'ASC', 'back': 'DESC'}
-        select = (
-            'SELECT rowid, key, expire_time, tag, mode, filename, value'
-            ' FROM Cache WHERE ? < key AND key < ? AND raw = 1'
-            ' ORDER BY key %s LIMIT 1'
-        ) % order[side]
-
-        if expire_time and tag:
-            default = default, None, None
-        elif expire_time or tag:
-            default = default, None
-
-        while True:
-            while True:
-                with self._transact(retry) as (sql, cleanup):
-                    rows = sql(select, (min_key, max_key)).fetchall()
-
-                    if not rows:
-                        return default
-
-                    (
-                        (rowid, key, db_expire, db_tag, mode, name, db_value),
-                    ) = rows
-
-                    if db_expire is not None and db_expire < time.time():
-                        sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
-                        cleanup(name)
-                    else:
-                        break
-
-            try:
-                value = self._disk.fetch(mode, name, db_value, False)
-            except IOError:
-                # Key was deleted before we could retrieve result.
-                continue
-            break
-
-        if expire_time and tag:
-            return (key, value), db_expire, db_tag
-        elif expire_time:
-            return (key, value), db_expire
-        elif tag:
-            return (key, value), db_tag
-        else:
-            return key, value
+        pass
 
     def peekitem(self, last=True, expire_time=False, tag=False, retry=False):
         """Peek at key and value item pair in cache based on iteration order.
@@ -1741,56 +993,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        order = ('ASC', 'DESC')
-        select = (
-            'SELECT rowid, key, raw, expire_time, tag, mode, filename, value'
-            ' FROM Cache ORDER BY rowid %s LIMIT 1'
-        ) % order[last]
-
-        while True:
-            while True:
-                with self._transact(retry) as (sql, cleanup):
-                    rows = sql(select).fetchall()
-
-                    if not rows:
-                        raise KeyError('dictionary is empty')
-
-                    (
-                        (
-                            rowid,
-                            db_key,
-                            raw,
-                            db_expire,
-                            db_tag,
-                            mode,
-                            name,
-                            db_value,
-                        ),
-                    ) = rows
-
-                    if db_expire is not None and db_expire < time.time():
-                        sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
-                        cleanup(name)
-                    else:
-                        break
-
-            key = self._disk.get(db_key, raw)
-
-            try:
-                value = self._disk.fetch(mode, name, db_value, False)
-            except IOError:
-                # Key was deleted before we could retrieve result.
-                continue
-            break
-
-        if expire_time and tag:
-            return (key, value), db_expire, db_tag
-        elif expire_time:
-            return (key, value), db_expire
-        elif tag:
-            return (key, value), db_tag
-        else:
-            return key, value
+        pass
 
     def memoize(
         self, name=None, typed=False, expire=None, tag=None, ignore=()
@@ -1857,35 +1060,7 @@ class Cache:
         :return: callable decorator
 
         """
-        # Caution: Nearly identical code exists in DjangoCache.memoize
-        if callable(name):
-            raise TypeError('name cannot be callable')
-
-        def decorator(func):
-            """Decorator created by memoize() for callable `func`."""
-            base = (full_name(func),) if name is None else (name,)
-
-            @ft.wraps(func)
-            def wrapper(*args, **kwargs):
-                """Wrapper for callable to cache arguments and return values."""
-                key = wrapper.__cache_key__(*args, **kwargs)
-                result = self.get(key, default=ENOVAL, retry=True)
-
-                if result is ENOVAL:
-                    result = func(*args, **kwargs)
-                    if expire is None or expire > 0:
-                        self.set(key, result, expire, tag=tag, retry=True)
-
-                return result
-
-            def __cache_key__(*args, **kwargs):
-                """Make key for cache given function arguments."""
-                return args_to_key(base, args, kwargs, typed, ignore)
-
-            wrapper.__cache_key__ = __cache_key__
-            return wrapper
-
-        return decorator
+        pass
 
     def check(self, fix=False, retry=False):
         """Check database and file system consistency.
@@ -1907,117 +1082,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        # pylint: disable=access-member-before-definition,W0201
-        with warnings.catch_warnings(record=True) as warns:
-            sql = self._sql
-
-            # Check integrity of database.
-
-            rows = sql('PRAGMA integrity_check').fetchall()
-
-            if len(rows) != 1 or rows[0][0] != 'ok':
-                for (message,) in rows:
-                    warnings.warn(message)
-
-            if fix:
-                sql('VACUUM')
-
-            with self._transact(retry) as (sql, _):
-
-                # Check Cache.filename against file system.
-
-                filenames = set()
-                select = (
-                    'SELECT rowid, size, filename FROM Cache'
-                    ' WHERE filename IS NOT NULL'
-                )
-
-                rows = sql(select).fetchall()
-
-                for rowid, size, filename in rows:
-                    full_path = op.join(self._directory, filename)
-                    filenames.add(full_path)
-
-                    if op.exists(full_path):
-                        real_size = op.getsize(full_path)
-
-                        if size != real_size:
-                            message = 'wrong file size: %s, %d != %d'
-                            args = full_path, real_size, size
-                            warnings.warn(message % args)
-
-                            if fix:
-                                sql(
-                                    'UPDATE Cache SET size = ?'
-                                    ' WHERE rowid = ?',
-                                    (real_size, rowid),
-                                )
-
-                        continue
-
-                    warnings.warn('file not found: %s' % full_path)
-
-                    if fix:
-                        sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
-
-                # Check file system against Cache.filename.
-
-                for dirpath, _, files in os.walk(self._directory):
-                    paths = [op.join(dirpath, filename) for filename in files]
-                    error = set(paths) - filenames
-
-                    for full_path in error:
-                        if DBNAME in full_path:
-                            continue
-
-                        message = 'unknown file: %s' % full_path
-                        warnings.warn(message, UnknownFileWarning)
-
-                        if fix:
-                            os.remove(full_path)
-
-                # Check for empty directories.
-
-                for dirpath, dirs, files in os.walk(self._directory):
-                    if not (dirs or files):
-                        message = 'empty directory: %s' % dirpath
-                        warnings.warn(message, EmptyDirWarning)
-
-                        if fix:
-                            os.rmdir(dirpath)
-
-                # Check Settings.count against count of Cache rows.
-
-                self.reset('count')
-                ((count,),) = sql('SELECT COUNT(key) FROM Cache').fetchall()
-
-                if self.count != count:
-                    message = 'Settings.count != COUNT(Cache.key); %d != %d'
-                    warnings.warn(message % (self.count, count))
-
-                    if fix:
-                        sql(
-                            'UPDATE Settings SET value = ? WHERE key = ?',
-                            (count, 'count'),
-                        )
-
-                # Check Settings.size against sum of Cache.size column.
-
-                self.reset('size')
-                select_size = 'SELECT COALESCE(SUM(size), 0) FROM Cache'
-                ((size,),) = sql(select_size).fetchall()
-
-                if self.size != size:
-                    message = 'Settings.size != SUM(Cache.size); %d != %d'
-                    warnings.warn(message % (self.size, size))
-
-                    if fix:
-                        sql(
-                            'UPDATE Settings SET value = ? WHERE key =?',
-                            (size, 'size'),
-                        )
-
-            return warns
+        pass
 
     def create_tag_index(self):
         """Create tag index on cache database.
@@ -2027,12 +1092,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        sql = self._sql
-        sql(
-            'CREATE INDEX IF NOT EXISTS Cache_tag_rowid ON Cache(tag, rowid) '
-            'WHERE tag IS NOT NULL'
-        )
-        self.reset('tag_index', 1)
+        pass
 
     def drop_tag_index(self):
         """Drop tag index on cache database.
@@ -2040,9 +1100,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        sql = self._sql
-        sql('DROP INDEX IF EXISTS Cache_tag_rowid')
-        self.reset('tag_index', 0)
+        pass
 
     def evict(self, tag, retry=False):
         """Remove items with matching `tag` from cache.
@@ -2063,13 +1121,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        select = (
-            'SELECT rowid, filename FROM Cache'
-            ' WHERE tag = ? AND rowid > ?'
-            ' ORDER BY rowid LIMIT ?'
-        )
-        args = [tag, 0, 100]
-        return self._select_delete(select, args, arg_index=1, retry=retry)
+        pass
 
     def expire(self, now=None, retry=False):
         """Remove expired items from cache.
@@ -2090,13 +1142,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        select = (
-            'SELECT rowid, expire_time, filename FROM Cache'
-            ' WHERE ? < expire_time AND expire_time < ?'
-            ' ORDER BY expire_time LIMIT ?'
-        )
-        args = [0, now or time.time(), 100]
-        return self._select_delete(select, args, row_index=1, retry=retry)
+        pass
 
     def cull(self, retry=False):
         """Cull items from cache until volume is less than size limit.
@@ -2116,42 +1162,7 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        now = time.time()
-
-        # Remove expired items.
-
-        count = self.expire(now)
-
-        # Remove items by policy.
-
-        select_policy = EVICTION_POLICY[self.eviction_policy]['cull']
-
-        if select_policy is None:
-            return 0
-
-        select_filename = select_policy.format(fields='filename', now=now)
-
-        try:
-            while self.volume() > self.size_limit:
-                with self._transact(retry) as (sql, cleanup):
-                    rows = sql(select_filename, (10,)).fetchall()
-
-                    if not rows:
-                        break
-
-                    count += len(rows)
-                    delete = (
-                        'DELETE FROM Cache WHERE rowid IN (%s)'
-                        % select_policy.format(fields='rowid', now=now)
-                    )
-                    sql(delete, (10,))
-
-                    for (filename,) in rows:
-                        cleanup(filename)
-        except Timeout:
-            raise Timeout(count) from None
-
-        return count
+        pass
 
     def clear(self, retry=False):
         """Remove all items from cache.
@@ -2171,39 +1182,12 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        select = (
-            'SELECT rowid, filename FROM Cache'
-            ' WHERE rowid > ?'
-            ' ORDER BY rowid LIMIT ?'
-        )
-        args = [0, 100]
-        return self._select_delete(select, args, retry=retry)
+        pass
 
     def _select_delete(
         self, select, args, row_index=0, arg_index=0, retry=False
     ):
-        count = 0
-        delete = 'DELETE FROM Cache WHERE rowid IN (%s)'
-
-        try:
-            while True:
-                with self._transact(retry) as (sql, cleanup):
-                    rows = sql(select, args).fetchall()
-
-                    if not rows:
-                        break
-
-                    count += len(rows)
-                    sql(delete % ','.join(str(row[0]) for row in rows))
-
-                    for row in rows:
-                        args[arg_index] = row[row_index]
-                        cleanup(row[-1])
-
-        except Timeout:
-            raise Timeout(count) from None
-
-        return count
+        pass
 
     def iterkeys(self, reverse=False):
         """Iterate Cache keys in database sort order.
@@ -2220,81 +1204,10 @@ class Cache:
         :return: iterator of Cache keys
 
         """
-        sql = self._sql
-        limit = 100
-        _disk_get = self._disk.get
-
-        if reverse:
-            select = (
-                'SELECT key, raw FROM Cache'
-                ' ORDER BY key DESC, raw DESC LIMIT 1'
-            )
-            iterate = (
-                'SELECT key, raw FROM Cache'
-                ' WHERE key = ? AND raw < ? OR key < ?'
-                ' ORDER BY key DESC, raw DESC LIMIT ?'
-            )
-        else:
-            select = (
-                'SELECT key, raw FROM Cache'
-                ' ORDER BY key ASC, raw ASC LIMIT 1'
-            )
-            iterate = (
-                'SELECT key, raw FROM Cache'
-                ' WHERE key = ? AND raw > ? OR key > ?'
-                ' ORDER BY key ASC, raw ASC LIMIT ?'
-            )
-
-        row = sql(select).fetchall()
-
-        if row:
-            ((key, raw),) = row
-        else:
-            return
-
-        yield _disk_get(key, raw)
-
-        while True:
-            rows = sql(iterate, (key, raw, key, limit)).fetchall()
-
-            if not rows:
-                break
-
-            for key, raw in rows:
-                yield _disk_get(key, raw)
+        pass
 
     def _iter(self, ascending=True):
-        sql = self._sql
-        rows = sql('SELECT MAX(rowid) FROM Cache').fetchall()
-        ((max_rowid,),) = rows
-        yield  # Signal ready.
-
-        if max_rowid is None:
-            return
-
-        bound = max_rowid + 1
-        limit = 100
-        _disk_get = self._disk.get
-        rowid = 0 if ascending else bound
-        select = (
-            'SELECT rowid, key, raw FROM Cache'
-            ' WHERE ? < rowid AND rowid < ?'
-            ' ORDER BY rowid %s LIMIT ?'
-        ) % ('ASC' if ascending else 'DESC')
-
-        while True:
-            if ascending:
-                args = (rowid, bound, limit)
-            else:
-                args = (0, rowid, limit)
-
-            rows = sql(select, args).fetchall()
-
-            if not rows:
-                break
-
-            for rowid, key, raw in rows:
-                yield _disk_get(key, raw)
+        pass
 
     def __iter__(self):
         """Iterate keys in cache including expired items."""
@@ -2316,16 +1229,7 @@ class Cache:
         :return: (hits, misses)
 
         """
-        # pylint: disable=E0203,W0201
-        result = (self.reset('hits'), self.reset('misses'))
-
-        if reset:
-            self.reset('hits', 0)
-            self.reset('misses', 0)
-
-        self.reset('statistics', enable)
-
-        return result
+        pass
 
     def volume(self):
         """Return estimated total size of cache on disk.
@@ -2333,23 +1237,11 @@ class Cache:
         :return: size in bytes
 
         """
-        ((page_count,),) = self._sql('PRAGMA page_count').fetchall()
-        total_size = self._page_size * page_count + self.reset('size')
-        return total_size
+        pass
 
     def close(self):
         """Close database connection."""
-        con = getattr(self._local, 'con', None)
-
-        if con is None:
-            return
-
-        con.close()
-
-        try:
-            delattr(self._local, 'con')
-        except AttributeError:
-            pass
+        pass
 
     def __enter__(self):
         # Create connection in thread.
@@ -2398,58 +1290,4 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
-        sql = self._sql
-        sql_retry = self._sql_retry
-
-        if value is ENOVAL:
-            select = 'SELECT value FROM Settings WHERE key = ?'
-            ((value,),) = sql_retry(select, (key,)).fetchall()
-            setattr(self, key, value)
-            return value
-
-        if update:
-            statement = 'UPDATE Settings SET value = ? WHERE key = ?'
-            sql_retry(statement, (value, key))
-
-        if key.startswith('sqlite_'):
-            pragma = key[7:]
-
-            # 2016-02-17 GrantJ - PRAGMA and isolation_level=None
-            # don't always play nicely together. Retry setting the
-            # PRAGMA. I think some PRAGMA statements expect to
-            # immediately take an EXCLUSIVE lock on the database. I
-            # can't find any documentation for this but without the
-            # retry, stress will intermittently fail with multiple
-            # processes.
-
-            # 2018-11-05 GrantJ - Avoid setting pragma values that
-            # are already set. Pragma settings like auto_vacuum and
-            # journal_mode can take a long time or may not work after
-            # tables have been created.
-
-            start = time.time()
-            while True:
-                try:
-                    try:
-                        ((old_value,),) = sql(
-                            'PRAGMA %s' % (pragma)
-                        ).fetchall()
-                        update = old_value != value
-                    except ValueError:
-                        update = True
-                    if update:
-                        sql('PRAGMA %s = %s' % (pragma, value)).fetchall()
-                    break
-                except sqlite3.OperationalError as exc:
-                    if str(exc) != 'database is locked':
-                        raise
-                    diff = time.time() - start
-                    if diff > 60:
-                        raise
-                    time.sleep(0.001)
-        elif key.startswith('disk_'):
-            attr = key[5:]
-            setattr(self._disk, attr, value)
-
-        setattr(self, key, value)
-        return value
+        pass

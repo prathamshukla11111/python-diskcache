@@ -33,7 +33,7 @@ class DjangoCache(BaseCache):
     @property
     def directory(self):
         """Cache directory."""
-        return self._cache.directory
+        pass
 
     def cache(self, name):
         """Return Cache with given `name` in subdirectory.
@@ -42,7 +42,7 @@ class DjangoCache(BaseCache):
         :return: Cache with given name
 
         """
-        return self._cache.cache(name)
+        pass
 
     def deque(self, name, maxlen=None):
         """Return Deque with given `name` in subdirectory.
@@ -52,7 +52,7 @@ class DjangoCache(BaseCache):
         :return: Deque with given name
 
         """
-        return self._cache.deque(name, maxlen=maxlen)
+        pass
 
     def index(self, name):
         """Return Index with given `name` in subdirectory.
@@ -61,7 +61,7 @@ class DjangoCache(BaseCache):
         :return: Index with given name
 
         """
-        return self._cache.index(name)
+        pass
 
     def add(
         self,
@@ -90,10 +90,7 @@ class DjangoCache(BaseCache):
         :return: True if item was added
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        timeout = self.get_backend_timeout(timeout=timeout)
-        return self._cache.add(key, value, timeout, read, tag, retry)
+        pass
 
     def get(
         self,
@@ -120,9 +117,7 @@ class DjangoCache(BaseCache):
         :return: value for item if key is found else default
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        return self._cache.get(key, default, read, expire_time, tag, retry)
+        pass
 
     def read(self, key, version=None):
         """Return file handle corresponding to `key` from Cache.
@@ -133,8 +128,7 @@ class DjangoCache(BaseCache):
         :raises KeyError: if key is not found
 
         """
-        key = self.make_key(key, version=version)
-        return self._cache.read(key)
+        pass
 
     def set(
         self,
@@ -160,10 +154,7 @@ class DjangoCache(BaseCache):
         :return: True if item was set
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        timeout = self.get_backend_timeout(timeout=timeout)
-        return self._cache.set(key, value, timeout, read, tag, retry)
+        pass
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None, retry=True):
         """Touch a key in the cache. If timeout is given, that timeout will be
@@ -177,10 +168,7 @@ class DjangoCache(BaseCache):
         :return: True if key was touched
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        timeout = self.get_backend_timeout(timeout=timeout)
-        return self._cache.touch(key, timeout, retry)
+        pass
 
     def pop(
         self,
@@ -207,8 +195,7 @@ class DjangoCache(BaseCache):
         :return: value for item if key is found else default
 
         """
-        key = self.make_key(key, version=version)
-        return self._cache.pop(key, default, expire_time, tag, retry)
+        pass
 
     def delete(self, key, version=None, retry=True):
         """Delete a key from the cache, failing silently.
@@ -219,9 +206,7 @@ class DjangoCache(BaseCache):
         :return: True if item was deleted
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        return self._cache.delete(key, retry)
+        pass
 
     def incr(self, key, delta=1, version=None, default=None, retry=True):
         """Increment value by delta for item with key.
@@ -245,12 +230,7 @@ class DjangoCache(BaseCache):
         :raises ValueError: if key is not found and default is None
 
         """
-        # pylint: disable=arguments-differ
-        key = self.make_key(key, version=version)
-        try:
-            return self._cache.incr(key, delta, default, retry)
-        except KeyError:
-            raise ValueError("Key '%s' not found" % key) from None
+        pass
 
     def decr(self, key, delta=1, version=None, default=None, retry=True):
         """Decrement value by delta for item with key.
@@ -277,8 +257,7 @@ class DjangoCache(BaseCache):
         :raises ValueError: if key is not found and default is None
 
         """
-        # pylint: disable=arguments-differ
-        return self.incr(key, -delta, version, default, retry)
+        pass
 
     def has_key(self, key, version=None):
         """Returns True if the key is in the cache and has not expired.
@@ -288,8 +267,7 @@ class DjangoCache(BaseCache):
         :return: True if key is found
 
         """
-        key = self.make_key(key, version=version)
-        return key in self._cache
+        pass
 
     def expire(self):
         """Remove expired items from cache.
@@ -297,7 +275,7 @@ class DjangoCache(BaseCache):
         :return: count of items removed
 
         """
-        return self._cache.expire()
+        pass
 
     def stats(self, enable=True, reset=False):
         """Return cache statistics hits and misses.
@@ -307,7 +285,7 @@ class DjangoCache(BaseCache):
         :return: (hits, misses)
 
         """
-        return self._cache.stats(enable=enable, reset=reset)
+        pass
 
     def create_tag_index(self):
         """Create tag index on cache database.
@@ -317,7 +295,7 @@ class DjangoCache(BaseCache):
         :raises Timeout: if database timeout occurs
 
         """
-        self._cache.create_tag_index()
+        pass
 
     def drop_tag_index(self):
         """Drop tag index on cache database.
@@ -325,7 +303,7 @@ class DjangoCache(BaseCache):
         :raises Timeout: if database timeout occurs
 
         """
-        self._cache.drop_tag_index()
+        pass
 
     def evict(self, tag):
         """Remove items with matching `tag` from cache.
@@ -334,7 +312,7 @@ class DjangoCache(BaseCache):
         :return: count of items removed
 
         """
-        return self._cache.evict(tag)
+        pass
 
     def cull(self):
         """Cull items from cache until volume is less than size limit.
@@ -342,16 +320,15 @@ class DjangoCache(BaseCache):
         :return: count of items removed
 
         """
-        return self._cache.cull()
+        pass
 
     def clear(self):
         """Remove *all* values from the cache at once."""
-        return self._cache.clear()
+        pass
 
     def close(self, **kwargs):
         """Close the cache connection."""
-        # pylint: disable=unused-argument
-        self._cache.close()
+        pass
 
     def get_backend_timeout(self, timeout=DEFAULT_TIMEOUT):
         """Return seconds to expiration.
@@ -360,12 +337,7 @@ class DjangoCache(BaseCache):
             (default 300 seconds)
 
         """
-        if timeout == DEFAULT_TIMEOUT:
-            timeout = self.default_timeout
-        elif timeout == 0:
-            # ticket 21147 - avoid time.time() related precision issues
-            timeout = -1
-        return None if timeout is None else timeout
+        pass
 
     def memoize(
         self,
@@ -413,44 +385,4 @@ class DjangoCache(BaseCache):
         :return: callable decorator
 
         """
-        # Caution: Nearly identical code exists in Cache.memoize
-        if callable(name):
-            raise TypeError('name cannot be callable')
-
-        def decorator(func):
-            """Decorator created by memoize() for callable `func`."""
-            base = (full_name(func),) if name is None else (name,)
-
-            @wraps(func)
-            def wrapper(*args, **kwargs):
-                """Wrapper for callable to cache arguments and return values."""
-                key = wrapper.__cache_key__(*args, **kwargs)
-                result = self.get(key, ENOVAL, version, retry=True)
-
-                if result is ENOVAL:
-                    result = func(*args, **kwargs)
-                    valid_timeout = (
-                        timeout is None
-                        or timeout == DEFAULT_TIMEOUT
-                        or timeout > 0
-                    )
-                    if valid_timeout:
-                        self.set(
-                            key,
-                            result,
-                            timeout,
-                            version,
-                            tag=tag,
-                            retry=True,
-                        )
-
-                return result
-
-            def __cache_key__(*args, **kwargs):
-                """Make key for cache given function arguments."""
-                return args_to_key(base, args, kwargs, typed, ignore)
-
-            wrapper.__cache_key__ = __cache_key__
-            return wrapper
-
-        return decorator
+        pass

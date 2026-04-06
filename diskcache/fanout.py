@@ -58,7 +58,7 @@ class FanoutCache:
     @property
     def directory(self):
         """Cache directory."""
-        return self._directory
+        pass
 
     def __getattr__(self, name):
         safe_names = {'timeout', 'disk'}
@@ -92,12 +92,7 @@ class FanoutCache:
         :return: context manager for use in `with` statement
 
         """
-        assert retry, 'retry must be True in FanoutCache'
-        with cl.ExitStack() as stack:
-            for shard in self._shards:
-                shard_transaction = shard.transact(retry=True)
-                stack.enter_context(shard_transaction)
-            yield
+        pass
 
     def set(self, key, value, expire=None, read=False, tag=None, retry=False):
         """Set `key` and `value` item in cache.
@@ -118,12 +113,7 @@ class FanoutCache:
         :return: True if item was set
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.set(key, value, expire, read, tag, retry)
-        except Timeout:
-            return False
+        pass
 
     def __setitem__(self, key, value):
         """Set `key` and `value` item in cache.
@@ -151,12 +141,7 @@ class FanoutCache:
         :return: True if key was touched
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.touch(key, expire, retry)
-        except Timeout:
-            return False
+        pass
 
     def add(self, key, value, expire=None, read=False, tag=None, retry=False):
         """Add `key` and `value` item to cache.
@@ -182,12 +167,7 @@ class FanoutCache:
         :return: True if item was added
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.add(key, value, expire, read, tag, retry)
-        except Timeout:
-            return False
+        pass
 
     def incr(self, key, delta=1, default=0, retry=False):
         """Increment value by delta for item with key.
@@ -213,12 +193,7 @@ class FanoutCache:
         :raises KeyError: if key is not found and default is None
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.incr(key, delta, default, retry)
-        except Timeout:
-            return None
+        pass
 
     def decr(self, key, delta=1, default=0, retry=False):
         """Decrement value by delta for item with key.
@@ -247,12 +222,7 @@ class FanoutCache:
         :raises KeyError: if key is not found and default is None
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.decr(key, delta, default, retry)
-        except Timeout:
-            return None
+        pass
 
     def get(
         self,
@@ -279,12 +249,7 @@ class FanoutCache:
         :return: value for item if key is found else default
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.get(key, default, read, expire_time, tag, retry)
-        except (Timeout, sqlite3.OperationalError):
-            return default
+        pass
 
     def __getitem__(self, key):
         """Return corresponding value for `key` from cache.
@@ -308,10 +273,7 @@ class FanoutCache:
         :raises KeyError: if key is not found
 
         """
-        handle = self.get(key, default=ENOVAL, read=True, retry=True)
-        if handle is ENOVAL:
-            raise KeyError(key)
-        return handle
+        pass
 
     def __contains__(self, key):
         """Return `True` if `key` matching item is found in cache.
@@ -345,12 +307,7 @@ class FanoutCache:
         :return: value for item if key is found else default
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.pop(key, default, expire_time, tag, retry)
-        except Timeout:
-            return default
+        pass
 
     def delete(self, key, retry=False):
         """Delete corresponding item for `key` from cache.
@@ -365,12 +322,7 @@ class FanoutCache:
         :return: True if item was deleted
 
         """
-        index = self._hash(key) % self._count
-        shard = self._shards[index]
-        try:
-            return shard.delete(key, retry)
-        except Timeout:
-            return False
+        pass
 
     def __delitem__(self, key):
         """Delete corresponding item for `key` from cache.
@@ -405,8 +357,7 @@ class FanoutCache:
         :raises Timeout: if database timeout occurs
 
         """
-        warnings = (shard.check(fix, retry) for shard in self._shards)
-        return functools.reduce(operator.iadd, warnings, [])
+        pass
 
     def expire(self, retry=False):
         """Remove expired items from cache.
@@ -418,7 +369,7 @@ class FanoutCache:
         :return: count of items removed
 
         """
-        return self._remove('expire', args=(time.time(),), retry=retry)
+        pass
 
     def create_tag_index(self):
         """Create tag index on cache database.
@@ -428,8 +379,7 @@ class FanoutCache:
         :raises Timeout: if database timeout occurs
 
         """
-        for shard in self._shards:
-            shard.create_tag_index()
+        pass
 
     def drop_tag_index(self):
         """Drop tag index on cache database.
@@ -437,8 +387,7 @@ class FanoutCache:
         :raises Timeout: if database timeout occurs
 
         """
-        for shard in self._shards:
-            shard.drop_tag_index()
+        pass
 
     def evict(self, tag, retry=False):
         """Remove items with matching `tag` from cache.
@@ -451,7 +400,7 @@ class FanoutCache:
         :return: count of items removed
 
         """
-        return self._remove('evict', args=(tag,), retry=retry)
+        pass
 
     def cull(self, retry=False):
         """Cull items from cache until volume is less than size limit.
@@ -463,7 +412,7 @@ class FanoutCache:
         :return: count of items removed
 
         """
-        return self._remove('cull', retry=retry)
+        pass
 
     def clear(self, retry=False):
         """Remove all items from cache.
@@ -475,21 +424,10 @@ class FanoutCache:
         :return: count of items removed
 
         """
-        return self._remove('clear', retry=retry)
+        pass
 
     def _remove(self, name, args=(), retry=False):
-        total = 0
-        for shard in self._shards:
-            method = getattr(shard, name)
-            while True:
-                try:
-                    count = method(*args, retry=retry)
-                    total += count
-                except Timeout as timeout:
-                    total += timeout.args[0]
-                else:
-                    break
-        return total
+        pass
 
     def stats(self, enable=True, reset=False):
         """Return cache statistics hits and misses.
@@ -499,10 +437,7 @@ class FanoutCache:
         :return: (hits, misses)
 
         """
-        results = [shard.stats(enable, reset) for shard in self._shards]
-        total_hits = sum(hits for hits, _ in results)
-        total_misses = sum(misses for _, misses in results)
-        return total_hits, total_misses
+        pass
 
     def volume(self):
         """Return estimated total size of cache on disk.
@@ -510,15 +445,11 @@ class FanoutCache:
         :return: size in bytes
 
         """
-        return sum(shard.volume() for shard in self._shards)
+        pass
 
     def close(self):
         """Close database connection."""
-        for shard in self._shards:
-            shard.close()
-        self._caches.clear()
-        self._deques.clear()
-        self._indexes.clear()
+        pass
 
     def __enter__(self):
         return self
@@ -564,15 +495,7 @@ class FanoutCache:
         :return: updated value for item
 
         """
-        for shard in self._shards:
-            while True:
-                try:
-                    result = shard.reset(key, value)
-                except Timeout:
-                    pass
-                else:
-                    break
-        return result
+        pass
 
     def cache(self, name, timeout=60, disk=None, **settings):
         """Return Cache with given `name` in subdirectory.
@@ -597,21 +520,7 @@ class FanoutCache:
         :return: Cache with given name
 
         """
-        _caches = self._caches
-
-        try:
-            return _caches[name]
-        except KeyError:
-            parts = name.split('/')
-            directory = op.join(self._directory, 'cache', *parts)
-            temp = Cache(
-                directory=directory,
-                timeout=timeout,
-                disk=self._disk if disk is None else Disk,
-                **settings,
-            )
-            _caches[name] = temp
-            return temp
+        pass
 
     def deque(self, name, maxlen=None):
         """Return Deque with given `name` in subdirectory.
@@ -631,21 +540,7 @@ class FanoutCache:
         :return: Deque with given name
 
         """
-        _deques = self._deques
-
-        try:
-            return _deques[name]
-        except KeyError:
-            parts = name.split('/')
-            directory = op.join(self._directory, 'deque', *parts)
-            cache = Cache(
-                directory=directory,
-                disk=self._disk,
-                eviction_policy='none',
-            )
-            deque = Deque.fromcache(cache, maxlen=maxlen)
-            _deques[name] = deque
-            return deque
+        pass
 
     def index(self, name):
         """Return Index with given `name` in subdirectory.
@@ -667,21 +562,7 @@ class FanoutCache:
         :return: Index with given name
 
         """
-        _indexes = self._indexes
-
-        try:
-            return _indexes[name]
-        except KeyError:
-            parts = name.split('/')
-            directory = op.join(self._directory, 'index', *parts)
-            cache = Cache(
-                directory=directory,
-                disk=self._disk,
-                eviction_policy='none',
-            )
-            index = Index.fromcache(cache)
-            _indexes[name] = index
-            return index
+        pass
 
 
 FanoutCache.memoize = Cache.memoize  # type: ignore

@@ -21,23 +21,7 @@ def _make_compare(seq_op, doc):
 
     def compare(self, that):
         """Compare method for deque and sequence."""
-        if not isinstance(that, Sequence):
-            return NotImplemented
-
-        len_self = len(self)
-        len_that = len(that)
-
-        if len_self != len_that:
-            if seq_op is op.eq:
-                return False
-            if seq_op is op.ne:
-                return True
-
-        for alpha, beta in zip(self, that):
-            if alpha != beta:
-                return seq_op(alpha, beta)
-
-        return seq_op(len_self, len_that)
+        pass
 
     compare.__name__ = '__{0}__'.format(seq_op.__name__)
     doc_str = 'Return True if and only if deque is {0} `that`.'
@@ -109,27 +93,22 @@ class Deque(Sequence):
         :return: initialized Deque
 
         """
-        # pylint: disable=no-member,protected-access
-        self = cls.__new__(cls)
-        self._cache = cache
-        self._maxlen = float('inf') if maxlen is None else maxlen
-        self._extend(iterable)
-        return self
+        pass
 
     @property
     def cache(self):
         """Cache used by deque."""
-        return self._cache
+        pass
 
     @property
     def directory(self):
         """Directory path where deque is stored."""
-        return self._cache.directory
+        pass
 
     @property
     def maxlen(self):
         """Max length of the deque."""
-        return self._maxlen
+        pass
 
     @maxlen.setter
     def maxlen(self, value):
@@ -146,40 +125,10 @@ class Deque(Sequence):
         :param value: max length
 
         """
-        self._maxlen = value
-        with self._cache.transact(retry=True):
-            while len(self._cache) > self._maxlen:
-                self._popleft()
+        pass
 
     def _index(self, index, func):
-        len_self = len(self)
-
-        if index >= 0:
-            if index >= len_self:
-                raise IndexError('deque index out of range')
-
-            for key in self._cache.iterkeys():
-                if index == 0:
-                    try:
-                        return func(key)
-                    except KeyError:
-                        continue
-                index -= 1
-        else:
-            if index < -len_self:
-                raise IndexError('deque index out of range')
-
-            index += 1
-
-            for key in self._cache.iterkeys(reverse=True):
-                if index == 0:
-                    try:
-                        return func(key)
-                    except KeyError:
-                        continue
-                index += 1
-
-        raise IndexError('deque index out of range')
+        pass
 
     def __getitem__(self, index):
         """deque.__getitem__(index) <==> deque[index]
@@ -223,7 +172,7 @@ class Deque(Sequence):
         """
 
         def _set_value(key):
-            return self._cache.__setitem__(key, value)
+            pass
 
         self._index(index, _set_value)
 
@@ -358,10 +307,7 @@ class Deque(Sequence):
         :param value: value to add to front of deque
 
         """
-        with self._cache.transact(retry=True):
-            self._cache.push(value, side='front', retry=True)
-            if len(self._cache) > self._maxlen:
-                self._pop()
+        pass
 
     _appendleft = appendleft
 
@@ -376,14 +322,13 @@ class Deque(Sequence):
         []
 
         """
-        self._cache.clear(retry=True)
+        pass
 
     _clear = clear
 
     def copy(self):
         """Copy deque with same directory and max length."""
-        TypeSelf = type(self)
-        return TypeSelf(directory=self.directory, maxlen=self.maxlen)
+        pass
 
     def count(self, value):
         """Return number of occurrences of `value` in deque.
@@ -401,7 +346,7 @@ class Deque(Sequence):
         :return: count of items equal to value in deque
 
         """
-        return sum(1 for item in self if value == item)
+        pass
 
     def extend(self, iterable):
         """Extend back side of deque with values from `iterable`.
@@ -409,8 +354,7 @@ class Deque(Sequence):
         :param iterable: iterable of values
 
         """
-        for value in iterable:
-            self._append(value)
+        pass
 
     _extend = extend
 
@@ -425,8 +369,7 @@ class Deque(Sequence):
         :param iterable: iterable of values
 
         """
-        for value in iterable:
-            self._appendleft(value)
+        pass
 
     def peek(self):
         """Peek at value at back of deque.
@@ -448,11 +391,7 @@ class Deque(Sequence):
         :raises IndexError: if deque is empty
 
         """
-        default = None, ENOVAL
-        _, value = self._cache.peek(default=default, side='back', retry=True)
-        if value is ENOVAL:
-            raise IndexError('peek from an empty deque')
-        return value
+        pass
 
     def peekleft(self):
         """Peek at value at front of deque.
@@ -474,11 +413,7 @@ class Deque(Sequence):
         :raises IndexError: if deque is empty
 
         """
-        default = None, ENOVAL
-        _, value = self._cache.peek(default=default, side='front', retry=True)
-        if value is ENOVAL:
-            raise IndexError('peek from an empty deque')
-        return value
+        pass
 
     def pop(self):
         """Remove and return value at back of deque.
@@ -500,11 +435,7 @@ class Deque(Sequence):
         :raises IndexError: if deque is empty
 
         """
-        default = None, ENOVAL
-        _, value = self._cache.pull(default=default, side='back', retry=True)
-        if value is ENOVAL:
-            raise IndexError('pop from an empty deque')
-        return value
+        pass
 
     _pop = pop
 
@@ -526,11 +457,7 @@ class Deque(Sequence):
         :raises IndexError: if deque is empty
 
         """
-        default = None, ENOVAL
-        _, value = self._cache.pull(default=default, retry=True)
-        if value is ENOVAL:
-            raise IndexError('pop from an empty deque')
-        return value
+        pass
 
     _popleft = popleft
 
@@ -554,22 +481,7 @@ class Deque(Sequence):
         :raises ValueError: if value not in deque
 
         """
-        _cache = self._cache
-
-        for key in _cache.iterkeys():
-            try:
-                item = _cache[key]
-            except KeyError:
-                continue
-            else:
-                if value == item:
-                    try:
-                        del _cache[key]
-                    except KeyError:
-                        continue
-                    return
-
-        raise ValueError('deque.remove(value): value not in deque')
+        pass
 
     def reverse(self):
         """Reverse deque in place.
@@ -581,19 +493,7 @@ class Deque(Sequence):
         ['c', 'b', 'a']
 
         """
-        # pylint: disable=protected-access
-        # GrantJ 2019-03-22 Consider using an algorithm that swaps the values
-        # at two keys. Like self._cache.swap(key1, key2, retry=True) The swap
-        # method would exchange the values at two given keys. Then, using a
-        # forward iterator and a reverse iterator, the reverse method could
-        # avoid making copies of the values.
-        temp = Deque(iterable=reversed(self))
-        self._clear()
-        self._extend(temp)
-        directory = temp.directory
-        temp._cache.close()
-        del temp
-        rmtree(directory)
+        pass
 
     def rotate(self, steps=1):
         """Rotate deque right by `steps`.
@@ -612,36 +512,7 @@ class Deque(Sequence):
         :param int steps: number of steps to rotate (default 1)
 
         """
-        if not isinstance(steps, int):
-            type_name = type(steps).__name__
-            raise TypeError('integer argument expected, got %s' % type_name)
-
-        len_self = len(self)
-
-        if not len_self:
-            return
-
-        if steps >= 0:
-            steps %= len_self
-
-            for _ in range(steps):
-                try:
-                    value = self._pop()
-                except IndexError:
-                    return
-                else:
-                    self._appendleft(value)
-        else:
-            steps *= -1
-            steps %= len_self
-
-            for _ in range(steps):
-                try:
-                    value = self._popleft()
-                except IndexError:
-                    return
-                else:
-                    self._append(value)
+        pass
 
     __hash__ = None  # type: ignore
 
@@ -668,8 +539,7 @@ class Deque(Sequence):
         :return: context manager for use in `with` statement
 
         """
-        with self._cache.transact(retry=True):
-            yield
+        pass
 
 
 class Index(MutableMapping):
@@ -745,21 +615,17 @@ class Index(MutableMapping):
         :return: initialized Index
 
         """
-        # pylint: disable=no-member,protected-access
-        self = cls.__new__(cls)
-        self._cache = cache
-        self._update(*args, **kwargs)
-        return self
+        pass
 
     @property
     def cache(self):
         """Cache used by index."""
-        return self._cache
+        pass
 
     @property
     def directory(self):
         """Directory path where items are stored."""
-        return self._cache.directory
+        pass
 
     def __getitem__(self, key):
         """index.__getitem__(key) <==> index[key]
@@ -840,12 +706,7 @@ class Index(MutableMapping):
         :return: value for item in index with given key
 
         """
-        _cache = self._cache
-        while True:
-            try:
-                return _cache[key]
-            except KeyError:
-                _cache.add(key, default, retry=True)
+        pass
 
     def peekitem(self, last=True):
         """Peek at key and value item pair in index based on iteration order.
@@ -863,7 +724,7 @@ class Index(MutableMapping):
         :raises KeyError: if cache is empty
 
         """
-        return self._cache.peekitem(last, retry=True)
+        pass
 
     def pop(self, key, default=ENOVAL):
         """Remove corresponding item for `key` from index and return value.
@@ -889,11 +750,7 @@ class Index(MutableMapping):
         :raises KeyError: if key is not found and default is ENOVAL
 
         """
-        _cache = self._cache
-        value = _cache.pop(key, default=default, retry=True)
-        if value is ENOVAL:
-            raise KeyError(key)
-        return value
+        pass
 
     def popitem(self, last=True):
         """Remove and return item pair.
@@ -920,14 +777,7 @@ class Index(MutableMapping):
         :raises KeyError: if index is empty
 
         """
-        # pylint: disable=arguments-differ,unbalanced-tuple-unpacking
-        _cache = self._cache
-
-        with _cache.transact(retry=True):
-            key, value = _cache.peekitem(last=last)
-            del _cache[key]
-
-        return key, value
+        pass
 
     def push(self, value, prefix=None, side='back'):
         """Push `value` onto `side` of queue in index identified by `prefix`.
@@ -958,7 +808,7 @@ class Index(MutableMapping):
         :return: key for item in cache
 
         """
-        return self._cache.push(value, prefix, side, retry=True)
+        pass
 
     def pull(self, prefix=None, default=(None, None), side='front'):
         """Pull key and value item pair from `side` of queue in index.
@@ -998,7 +848,7 @@ class Index(MutableMapping):
         :return: key and value item pair or default if queue is empty
 
         """
-        return self._cache.pull(prefix, default, side, retry=True)
+        pass
 
     def clear(self):
         """Remove all items from index.
@@ -1011,7 +861,7 @@ class Index(MutableMapping):
         {}
 
         """
-        self._cache.clear(retry=True)
+        pass
 
     def __iter__(self):
         """index.__iter__() <==> iter(index)
@@ -1057,7 +907,7 @@ class Index(MutableMapping):
         :return: keys view
 
         """
-        return KeysView(self)
+        pass
 
     def values(self):
         """Set-like object providing a view of index values.
@@ -1071,7 +921,7 @@ class Index(MutableMapping):
         :return: values view
 
         """
-        return ValuesView(self)
+        pass
 
     def items(self):
         """Set-like object providing a view of index items.
@@ -1085,7 +935,7 @@ class Index(MutableMapping):
         :return: items view
 
         """
-        return ItemsView(self)
+        pass
 
     __hash__ = None  # type: ignore
 
@@ -1206,7 +1056,7 @@ class Index(MutableMapping):
         :return: callable decorator
 
         """
-        return self._cache.memoize(name, typed, ignore=ignore)
+        pass
 
     @contextmanager
     def transact(self):
@@ -1232,8 +1082,7 @@ class Index(MutableMapping):
         :return: context manager for use in `with` statement
 
         """
-        with self._cache.transact(retry=True):
-            yield
+        pass
 
     def __repr__(self):
         """index.__repr__() <==> repr(index)
